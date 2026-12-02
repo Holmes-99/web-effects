@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Photo tunnel</title>
+<style>
+  html, body { margin: 0; background: #050507; color: #fff; font-family: system-ui, sans-serif; }
+  .back { position: fixed; top: 20px; left: 20px; color: inherit; opacity: .6; font-size: 14px; text-decoration: none; z-index: 5; }
+  .tunnel-section { height: 800vh; position: relative; }
+  .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; perspective: 500px; }
+  .scene { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .photo { position: absolute; width: 260px; height: 180px; margin: -90px 0 0 -130px; border-radius: 6px;
+           background: #222 center / cover no-repeat; backface-visibility: hidden;
+           box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+  .photo span { position: absolute; left: 10px; bottom: 8px; font: 11px ui-monospace, monospace; letter-spacing: .1em; opacity: .85;
+                text-shadow: 0 1px 4px #000; }
+  /* Darkness at the far end gives depth */
+  .vignette { position: absolute; inset: 0; pointer-events: none;
+              background: radial-gradient(circle at 50% 50%, #050507 0 6%, transparent 22%),
+                          radial-gradient(circle at 50% 50%, transparent 55%, rgba(0,0,0,.7)); }
+  .title { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; pointer-events: none; }
+  .title h1 { font-size: clamp(36px, 7vw, 96px); margin: 0; letter-spacing: -.03em; }
+  .title p { opacity: .6; margin: 8px 0 0; }
+  .after { min-height: 60svh; display: grid; place-items: center; text-align: center; padding: 0 24px; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All effects</a>
+<section class="tunnel-section" id="tunnel">
+  <div class="stage">
+    <div class="scene" id="scene"></div>
+    <div class="vignette"></div>
+    <div class="title" id="title"><h1>Memory lane</h1><p>Scroll to fly through</p></div>
+  </div>
+</section>
+<section class="after"><p>Out the other side. Every photo was a flat div on the tunnel wall.</p></section>
+
+<script>
+(() => {
+  const RINGS = 14;          // depth slices
+  const PER_RING = 4;        // photos per slice (top, right, bottom, left walls)
+  const DEPTH = 700;         // distance between slices
+  const W = 640, H = 420;    // tunnel cross-section (px)
+  const scene = document.getElementById('scene');
+  const title = document.getElementById('title');
+  const section = document.getElementById('tunnel');
+
+  // Each photo sits on one of the four walls, facing inward.
+  // Walls: floor (rotateX 90), ceiling (rotateX -90), left (rotateY 90), right (rotateY -90).
+  const walls = [
+    (z, o) => `translate3d(${o}px, ${-H / 2}px, ${z}px) rotateX(-90deg)`,   // ceiling
+    (z, o) => `translate3d(${W / 2}px, ${o * 0.6}px, ${z}px) rotateY(-90deg)`, // right
+    (z, o) => `translate3d(${o}px, ${H / 2}px, ${z}px) rotateX(90deg)`,     // floor
+    (z, o) => `translate3d(${-W / 2}px, ${o * 0.6}px, ${z}px) rotateY(90deg)`, // left
+  ];
+
+  const photos = [];
+  for (let r = 0; r < RINGS; r++) {
+    for (let k = 0; k < PER_RING; k++) {
+      const n = r * PER_RING + k;
+      const z = -r * DEPTH - (k * DEPTH) / PER_RING - 400;  // stagger walls so they don't line up
+      const offset = ((n * 137) % 300) - 150;                // pseudo-random position along the wall
+      const el = document.createElement('div');
+      el.className = 'photo';
+      const hue = (n * 47) % 360;
+      // Gradient fallback first, photo on top when it loads (swap for your own images)
+      el.style.backgroundImage = `url(https://picsum.photos/seed/tunnel${n}/520/360), linear-gradient(135deg, hsl(${hue} 70% 45%), hsl(${hue + 60} 70% 25%))`;
+      el.innerHTML = `<span>No. ${String(n + 1).padStart(2, '0')}</span>`;
+      el.dataset.z = z;
+      el.dataset.base = walls[k](0, offset);
+      el.dataset.wall = k;
+      el.dataset.offset = offset;
+      scene.appendChild(el);
+      photos.push(el);
+    }
+  }
+  const LENGTH = RINGS * DEPTH + 200;
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const progress = () => { const r = section.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+  const reduce = (matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search));
+
+  let cur = 0, mx = 0, my = 0, tx = 0, ty = 0;
+  addEventListener('pointermove', e => { tx = (e.clientX / innerWidth - 0.5); ty = (e.clientY / innerHeight - 0.5); });
+
+  function apply(p) {
+    const dist = p * LENGTH;
+    mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
+    // Look around a little with the mouse; fly forward with scroll
+    scene.style.transform = `rotateY(${mx * 10}deg) rotateX(${-my * 8}deg) rotateZ(${p * 40}deg)`;
+    for (const el of photos) {
+      const z = +el.dataset.z + dist;                 // position relative to camera
+      if (z > 450 || z < -7000) { el.style.visibility = 'hidden'; continue; }
+      el.style.visibility = 'visible';
+      el.style.transform = walls[+el.dataset.wall](z, +el.dataset.offset);
+      el.style.opacity = clamp((z + 7000) / 3000) * clamp((450 - z) / 250);
+    }
+    title.style.opacity = 1 - clamp(p * 12);
+  }
+
+  if (reduce) { section.style.height = 'auto'; title.querySelector('p').textContent = ''; apply(0.15); return; }
+  (function loop() { cur += (progress() - cur) * 0.08; apply(cur); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>
