@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Flavor spin</title>
+<style>
+  html, body { margin: 0; font-family: system-ui, sans-serif; color: #fff; background: #111; }
+  .back { position: fixed; top: 20px; left: 20px; color: inherit; opacity: .7; font-size: 14px; text-decoration: none; z-index: 5; }
+  .spin-section { position: relative; }          /* height set from the number of flavors */
+  .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--bg, #ff6b4a);
+           transition: background-color .6s ease; }
+  .stage::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+                  background: radial-gradient(60% 50% at 50% 40%, rgba(255,255,255,.25), transparent 70%); }
+  /* Huge flavor name behind the product */
+  .name { position: absolute; top: 12svh; left: 0; right: 0; text-align: center; margin: 0;
+          font-size: clamp(56px, 15vw, 220px); font-weight: 900; letter-spacing: -.05em; line-height: .9;
+          color: rgba(255,255,255,.9); text-transform: uppercase; }
+  .name span { display: inline-block; transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .5s; }
+  .name.out span { transform: translateY(40%); opacity: 0; }
+  .tagline { position: absolute; top: calc(12svh + clamp(56px, 15vw, 220px)); left: 0; right: 0; text-align: center;
+             font-size: 18px; opacity: .85; margin: 10px 0 0; }
+  /* The wheel: a big circle whose centre is below the screen; cans stand on its rim */
+  .wheel { position: absolute; left: 50%; top: calc(100svh + var(--r) * 0.62); width: 0; height: 0; --r: min(80vw, 640px); }
+  .item { position: absolute; left: 0; top: 0; width: 140px; height: 250px; margin: -125px 0 0 -70px;
+          transform-origin: 50% 50%; }
+  /* A drink can drawn in CSS: replace with a product <img> in real projects */
+  .can { width: 100%; height: 100%; border-radius: 18px / 12px; position: relative;
+         background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.35) 30%, rgba(255,255,255,0) 55%, rgba(0,0,0,.4)), var(--c);
+         box-shadow: 0 30px 50px -20px rgba(0,0,0,.5); }
+  .can::before, .can::after { content: ''; position: absolute; left: 6px; right: 6px; height: 14px; border-radius: 50%;
+                              background: linear-gradient(90deg, #8b8f96, #e8eaee, #8b8f96); }
+  .can::before { top: -6px; } .can::after { bottom: -6px; }
+  .can b { position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-size: 20px; letter-spacing: .1em;
+           transform: rotate(-90deg); white-space: nowrap; }
+  .dots { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.4); transition: transform .3s, background .3s; }
+  .dots i.on { background: #fff; transform: scale(1.6); }
+  .after { min-height: 60svh; display: grid; place-items: center; background: #111; text-align: center; padding: 0 24px; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All effects</a>
+<section class="spin-section" id="spin">
+  <div class="stage" id="stage">
+    <h2 class="name" id="name" aria-live="polite"><span>Mango</span></h2>
+    <p class="tagline" id="tagline"></p>
+    <div class="wheel" id="wheel"></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+</section>
+<section class="after"><p>One wheel, one scroll value, a color per flavor.</p></section>
+
+<script>
+(() => {
+  const FLAVORS = [
+    { name: 'Mango',      bg: '#ff8a3d', can: '#ffb23d', line: 'Sunshine in a can.' },
+    { name: 'Berry',      bg: '#b8326b', can: '#e0457f', line: 'Tart, deep, a little wild.' },
+    { name: 'Lime',       bg: '#3aa35a', can: '#7ad36b', line: 'Sharp and fresh.' },
+    { name: 'Blueberry',  bg: '#3c4fcf', can: '#5d74ff', line: 'Smooth and mellow.' },
+    { name: 'Grape',      bg: '#6b3bb8', can: '#9a63e8', line: 'Bold and juicy.' },
+    { name: 'Peach',      bg: '#f0766a', can: '#ffb199', line: 'Soft and sweet.' },
+  ];
+  const N = FLAVORS.length, STEP = 34;      // degrees between cans on the rim (neighbours peek in at the sides)
+  const section = document.getElementById('spin');
+  const stage = document.getElementById('stage');
+  const wheel = document.getElementById('wheel');
+  const nameEl = document.getElementById('name');
+  const tagline = document.getElementById('tagline');
+  const dots = document.getElementById('dots');
+  section.style.height = `${N * 70 + 100}vh`;      // ~70vh of scroll per flavor
+
+  const items = FLAVORS.map((f, i) => {
+    const it = document.createElement('div');
+    it.className = 'item';
+    it.innerHTML = `<div class="can" style="--c:${f.can}"><b>${f.name.toUpperCase()}</b></div>`;
+    wheel.appendChild(it);
+    dots.appendChild(document.createElement('i'));
+    return it;
+  });
+
+  const reduce = (matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search));
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const progress = () => { const r = section.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+
+  let cur = 0, active = -1;
+  function setActive(i) {
+    if (i === active) return;
+    active = i;
+    const f = FLAVORS[i];
+    stage.style.setProperty('--bg', f.bg);
+    tagline.textContent = f.line;
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+    nameEl.classList.add('out');                    // swap the big title with a quick slide
+    setTimeout(() => { nameEl.innerHTML = `<span>${f.name}</span>`; nameEl.classList.remove('out'); },
+               reduce ? 0 : 180);
+  }
+
+  function apply(pos) {                              // pos = 0 … N-1 (fractional while spinning)
+    const R = Math.max(240, wheel.getBoundingClientRect().top - innerHeight * 0.64);
+    items.forEach((it, i) => {
+      const angle = (i - pos) * STEP;               // 0deg = top of the wheel = centre stage
+      const a = angle * Math.PI / 180;
+      const x = Math.sin(a) * R, y = -Math.cos(a) * R;
+      const near = 1 - Math.min(1, Math.abs(i - pos));        // 1 when this can is in front
+      it.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg) scale(${0.8 + near * 0.45})`;
+      it.style.zIndex = Math.round(near * 10);
+    });
+    setActive(clamp(Math.round(pos), 0, N - 1));
+  }
+
+  if (reduce) { apply(0); addEventListener('scroll', () => apply(Math.round(progress() * (N - 1)))); return; }
+  (function loop() {
+    const target = progress() * (N - 1);
+    cur += (target - cur) * 0.1;
+    apply(cur);
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>
