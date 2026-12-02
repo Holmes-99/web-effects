@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Exploded view</title>
+<style>
+  html, body { margin: 0; background: #0e0e12; color: #f1f1f4; font-family: system-ui, sans-serif; }
+  .back { position: fixed; top: 20px; left: 20px; color: inherit; opacity: .6; font-size: 14px; text-decoration: none; z-index: 5; }
+  .intro, .outro { height: 70svh; display: grid; place-items: center; text-align: center; padding: 0 24px; }
+  .intro h1 { font-size: clamp(32px, 6vw, 72px); margin: 0; }
+  .intro p, .outro p { opacity: .6; }
+
+  .explode { height: 450vh; position: relative; }
+  .stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden;
+           perspective: 1600px; }
+  /* The product: a stack of flat layers in one 3D space, viewed isometrically */
+  .device { position: relative; width: min(46vw, 260px); aspect-ratio: 9 / 18; transform-style: preserve-3d;
+            transform: rotateX(58deg) rotateZ(-38deg); }
+  .layer { position: absolute; inset: 0; border-radius: 34px; transform-style: preserve-3d;
+           box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset; }
+  .glass   { background: linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,255,255,.05)); backdrop-filter: blur(2px); }
+  .screen  { inset: 6px; border-radius: 30px; background: radial-gradient(120% 80% at 30% 20%, #6e7bff, #1b1f6b 60%, #07081d); }
+  .frame   { background: #2a2c33; box-shadow: 0 0 0 6px #3a3d46 inset; }
+  .board   { inset: 18px; border-radius: 18px; background:
+              radial-gradient(circle at 30% 25%, #d9b45a 0 14px, transparent 15px),
+              radial-gradient(circle at 70% 40%, #9aa0aa 0 9px, transparent 10px),
+              repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 2px, transparent 2px 12px),
+              #0f5a3a; }
+  .battery { inset: 40px 30px 60px; border-radius: 14px; background: linear-gradient(#3a3a3a, #1c1c1c);
+             box-shadow: 0 0 0 2px #555 inset; }
+  .back-case { background: linear-gradient(135deg, #e9e3d8, #b9b1a3); }
+
+  /* Labels live in screen space so they stay readable */
+  .label { position: absolute; left: 50%; font-size: 13px; letter-spacing: .06em; white-space: nowrap;
+           opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .label b { display: block; font-size: 15px; letter-spacing: 0; }
+  .label::before { content: ''; position: absolute; right: 100%; top: 50%; width: 60px; height: 1px; margin-right: 10px;
+                   background: currentColor; opacity: .5; }
+  .label.on { opacity: .9; }
+  .title { position: absolute; bottom: 6svh; left: 0; right: 0; text-align: center; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; opacity: .6; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All effects</a>
+<section class="intro"><div><h1>What's inside</h1><p>Scroll to take it apart</p></div></section>
+
+<section class="explode" id="explode">
+  <div class="stage">
+    <p class="title">Exploded view</p>
+    <div class="device" id="device" role="img" aria-label="A phone separated into five layers: glass, display, frame, logic board with battery, and back case">
+      <div class="layer back-case" data-z="-3"></div>
+      <div class="layer battery"   data-z="-1.6"></div>
+      <div class="layer board"     data-z="-0.6"></div>
+      <div class="layer frame"     data-z="0.4"></div>
+      <div class="layer screen"    data-z="1.6"></div>
+      <div class="layer glass"     data-z="2.8"></div>
+    </div>
+    <div id="labels" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="outro"><p>Six flat divs, one 3D space, one scroll value.</p></section>
+
+<script>
+(() => {
+  const section = document.getElementById('explode');
+  const device = document.getElementById('device');
+  const layers = [...device.querySelectorAll('.layer')];
+  const names = {
+    'glass': ['Ceramic glass', 'Scratch-proof front'],
+    'screen': ['Display', '6.1″ OLED, 120 Hz'],
+    'frame': ['Frame', 'Recycled aluminium'],
+    'board': ['Logic board', 'Chip, memory, radios'],
+    'battery': ['Battery', '4,200 mAh'],
+    'back-case': ['Back case', 'Matte, wireless charging'],
+  };
+  const labelsEl = document.getElementById('labels');
+  const labels = layers.map(l => {
+    const key = l.classList[1];
+    const d = document.createElement('div');
+    d.className = 'label';
+    d.innerHTML = `<b>${names[key][0]}</b>${names[key][1]}`;
+    labelsEl.appendChild(d);
+    return d;
+  });
+
+  const reduce = (matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search));
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  const progress = () => { const r = section.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+
+  let cur = 0;
+  function apply(p) {
+    // 0 → 0.7: layers separate along their own Z axis; the whole device turns a little
+    const spread = ease(clamp(p / 0.7));
+    const gap = Math.min(innerHeight * 0.09, 70);
+    layers.forEach(l => {
+      const z = parseFloat(l.dataset.z) * gap * spread + parseFloat(l.dataset.z) * 2; // tiny base gap
+      l.style.transform = `translateZ(${z}px)`;
+    });
+    device.style.transform = `rotateX(${58 - spread * 6}deg) rotateZ(${-38 + spread * 14}deg)`;
+
+    // Labels: place each next to its layer's projected center, show once spread is underway
+    layers.forEach((l, i) => {
+      const r = l.getBoundingClientRect();
+      const lab = labels[i];
+      lab.style.left = `${r.right + 70}px`;
+      lab.style.top = `${r.top + r.height / 2 - 18}px`;
+      lab.style.transform = 'none';
+      lab.classList.toggle('on', spread > 0.55 + i * 0.05 && innerWidth > 640);
+    });
+  }
+
+  if (reduce) { apply(1); return; }
+  (function loop() { cur += (progress() - cur) * 0.1; apply(cur); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>
