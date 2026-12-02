@@ -2,10 +2,18 @@
 
 **Ten website effects that AI coding agents almost never add unless you ask for them by name.**
 
+[![validate](https://github.com/Holmes-99/web-effects/actions/workflows/validate.yml/badge.svg)](https://github.com/Holmes-99/web-effects/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![No scripts, no hooks](https://img.shields.io/badge/scripts%20%26%20hooks-none-2ea44f)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#install)
 [![Agent Skill](https://img.shields.io/badge/Agent-Skill-8a63d2)](skills/web-effects/SKILL.md)
 ![No build step](https://img.shields.io/badge/demos-no%20build%20step-2ea44f)
+
+```bash
+npx skills add Holmes-99/web-effects
+```
+
+That's it. One command, then start a new Claude Code session. (More install options [below](#install).)
 
 `web-effects` is an [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview):
 a folder of instructions Claude loads when it's building a website. Once installed, Claude can
@@ -33,7 +41,19 @@ from a tested guide and a working demo.
 
 Pick the option for the Claude you use.
 
-### Option 1: Claude Code plugin (recommended)
+### Option 1: One command (Claude Code, Cursor, Codex and 40+ other agents)
+
+Needs [Node.js](https://nodejs.org). Run this in your terminal:
+
+```bash
+npx skills add Holmes-99/web-effects
+```
+
+It finds the AI coding tools on your computer and asks which ones to add the skill to.
+Add `-g` to install it for all your projects, or `-a claude-code` to pick Claude Code only.
+This uses the open-source [`skills` CLI](https://github.com/vercel-labs/skills).
+
+### Option 2: Claude Code plugin (auto-updates)
 
 Inside Claude Code (terminal, desktop app or IDE), type:
 
@@ -51,7 +71,7 @@ On Claude Code 2.1.275 or later you can do it in one line:
 Restart Claude Code (or start a new session) so the skill loads. To update later:
 `/plugin marketplace update web-effects`.
 
-### Option 2: Copy the skill folder (Claude Code, no plugin)
+### Option 3: Copy the skill folder by hand
 
 Skills in `~/.claude/skills/` are available in every project. Skills in `.claude/skills/` inside a
 project only work in that project.
@@ -70,23 +90,33 @@ git clone https://github.com/Holmes-99/web-effects.git $env:TEMP\web-effects
 Copy-Item -Recurse $env:TEMP\web-effects\skills\web-effects $HOME\.claude\skills\
 ```
 
-### Option 3: Claude.ai or the Claude desktop app (chat)
+### Option 4: Claude.ai or the Claude desktop app (chat)
 
 1. Download **`web-effects.zip`** from the [latest release](https://github.com/Holmes-99/web-effects/releases/latest).
 2. In Claude, open **Settings → Capabilities**, make sure Skills is turned on, and choose **Upload skill**.
    (Menu names can move slightly between app versions.)
 3. Upload the zip. The skill appears in your skills list. Switch it on.
 
-### Option 4: Other coding agents (Cursor, Codex, Gemini CLI…)
+> Install it **one way only**. The npx command and the plugin both add the same skill, and having it
+> twice just means Claude sees it twice.
 
-Use the open-source [`skills` CLI](https://github.com/vercel-labs/skills), which installs a skill from GitHub
-into whichever agents you have:
+---
 
-```bash
-npx skills add Holmes-99/web-effects
-```
+## Safe to install
 
-Or point your agent at `skills/web-effects/SKILL.md` yourself. It's plain Markdown.
+This skill is **text only**: one `SKILL.md`, ten Markdown guides and eleven HTML demo pages.
+
+- **No scripts, no hooks, no MCP servers, no extra permissions.** Installing it can't run anything on
+  your computer.
+- **Nothing hidden.** Every file is readable on GitHub. Read [`SKILL.md`](skills/web-effects/SKILL.md)
+  before installing to see exactly what Claude is told.
+- **Checked on every push.** The [validate](.github/workflows/validate.yml) workflow fails if a script
+  file is ever added, if the skill's header is malformed, or if a demo contacts a host that isn't listed in
+  [SECURITY.md](SECURITY.md).
+- **Pinned dependencies.** The only outside script (Matter.js, gravity demo) is version-pinned with an
+  integrity hash.
+
+Details and how to report a problem: [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -123,6 +153,8 @@ Add `?motion` to the URL (for example `01-particle-scatter.html?motion`) to forc
 ## What's inside
 
 ```
+.github/                       automatic safety and format checks
+SECURITY.md                    what the skill can and can't do
 .claude-plugin/
   plugin.json                  plugin manifest (Claude Code)
   marketplace.json             lets people add this repo as a plugin marketplace
