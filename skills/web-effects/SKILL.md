@@ -1,6 +1,16 @@
 ---
 name: web-effects
-description: A catalog of ten standout website effects that agents rarely add unless asked, with build guides and working demos. Use when building or redesigning a website, landing page, portfolio or product page and the user wants it to feel memorable, "wow", interactive, alive or award-site style; when they ask for effect ideas or "what could make this stand out"; or when they name any of these effects: particle scatter, blueprint reveal, gravity page, exploded view, jelly scroll, page road, flavor spin, photo tunnel, spiral gallery, letter portal.
+description: >-
+  A catalog of ten standout website effects that agents rarely add unless asked, with build guides
+  and working demos. Use when building or redesigning a website, landing page, portfolio or product
+  page and the user wants it to feel memorable, "wow", interactive, alive or award-site style; when
+  they ask for effect ideas or "what could make this stand out"; or when they name any of these
+  effects - particle scatter, blueprint reveal, gravity page, exploded view, jelly scroll, page road,
+  flavor spin, photo tunnel, spiral gallery, letter portal.
+license: MIT
+metadata:
+  version: "1.0.1"
+  repository: https://github.com/Holmes-99/web-effects
 ---
 
 # Web Effects
