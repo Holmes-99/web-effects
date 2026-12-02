@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web effects · gallery</title>
+<style>
+  html, body { margin: 0; background: #0c0c10; color: #ececf1; font-family: system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 72px clamp(20px, 5vw, 48px) 96px; }
+  h1 { font-size: clamp(36px, 6vw, 64px); margin: 0 0 12px; letter-spacing: -.03em; }
+  .sub { opacity: .6; margin: 0 0 48px; max-width: 560px; line-height: 1.5; }
+  ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  a.card { display: block; height: 100%; box-sizing: border-box; padding: 22px; border-radius: 16px; text-decoration: none; color: inherit;
+           background: #16161d; border: 1px solid #24242e; transition: transform .2s, border-color .2s; }
+  a.card:hover, a.card:focus-visible { transform: translateY(-3px); border-color: var(--a); outline: none; }
+  .num { font: 12px ui-monospace, monospace; color: var(--a); letter-spacing: .12em; }
+  h2 { font-size: 22px; margin: 6px 0 8px; }
+  p { margin: 0; opacity: .7; line-height: 1.5; font-size: 15px; }
+  .tags { margin-top: 14px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tags span { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: #23232d; opacity: .9; }
+  .star { color: #ffd36b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Web effects</h1>
+  <p class="sub">Ten effects AI won't add unless you ask. Open one, then read its guide in <code>references/</code>.
+     <span class="star">★</span> = hero effect, use one per page.</p>
+  <ol>
+    <li><a class="card" style="--a:#7aa2ff" href="01-particle-scatter.html"><span class="num">01</span><h2>Particle scatter</h2><p>A headline made of dots that scatter from the cursor and drift back.</p><div class="tags"><span>Canvas</span><span>Hover</span></div></a></li>
+    <li><a class="card" style="--a:#7df9ff" href="02-blueprint-reveal.html"><span class="num">02</span><h2>Blueprint reveal <span class="star">★</span></h2><p>A technical drawing draws itself, then a scan line turns it real.</p><div class="tags"><span>SVG</span><span>Scroll</span></div></a></li>
+    <li><a class="card" style="--a:#ff5a36" href="03-gravity-page.html"><span class="num">03</span><h2>Gravity page</h2><p>The whole page falls into a pile you can grab and throw.</p><div class="tags"><span>Matter.js</span><span>Click</span></div></a></li>
+    <li><a class="card" style="--a:#9aa0ff" href="04-exploded-view.html"><span class="num">04</span><h2>Exploded view <span class="star">★</span></h2><p>A product pulls apart layer by layer, each part labelled.</p><div class="tags"><span>CSS 3D</span><span>Scroll</span></div></a></li>
+    <li><a class="card" style="--a:#ff3d8b" href="05-jelly-scroll.html"><span class="num">05</span><h2>Jelly scroll</h2><p>Content leans with scroll speed and wobbles to rest.</p><div class="tags"><span>Transform</span><span>Scroll speed</span></div></a></li>
+    <li><a class="card" style="--a:#ff5fd2" href="06-page-road.html"><span class="num">06</span><h2>Page road <span class="star">★</span></h2><p>Scrolling drives down a road; sections are signs you pass.</p><div class="tags"><span>CSS 3D</span><span>Scroll</span></div></a></li>
+    <li><a class="card" style="--a:#ffb23d" href="07-flavor-spin.html"><span class="num">07</span><h2>Flavor spin <span class="star">★</span></h2><p>A wheel of products spins; color and title change per flavor.</p><div class="tags"><span>CSS</span><span>Scroll</span></div></a></li>
+    <li><a class="card" style="--a:#c9c9d6" href="08-photo-tunnel.html"><span class="num">08</span><h2>Photo tunnel <span class="star">★</span></h2><p>Fly through a tunnel lined with photos.</p><div class="tags"><span>CSS 3D</span><span>Scroll</span><span>Mouse</span></div></a></li>
+    <li><a class="card" style="--a:#e0c9a6" href="09-spiral-gallery.html"><span class="num">09</span><h2>Spiral gallery</h2><p>Images wind round a helix that turns and climbs.</p><div class="tags"><span>CSS 3D</span><span>Scroll</span></div></a></li>
+    <li><a class="card" style="--a:#ff6fb5" href="10-letter-portal.html"><span class="num">10</span><h2>Letter portal <span class="star">★</span></h2><p>Zoom through one letter of a giant word into the next section.</p><div class="tags"><span>SVG mask</span><span>Scroll</span></div></a></li>
+  </ol>
+</main>
+</body>
+</html>
