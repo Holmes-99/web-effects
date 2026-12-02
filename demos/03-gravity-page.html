@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Gravity page</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f5f1ea; color: #1d1b18; font-family: system-ui, sans-serif; overflow: hidden; }
+  .page { position: relative; height: 100svh; padding: 28px clamp(20px, 5vw, 64px); box-sizing: border-box; }
+  nav { display: flex; gap: 12px; align-items: center; }
+  .logo { font-weight: 900; font-size: 22px; margin-right: auto; }
+  .pill { padding: 8px 16px; border-radius: 999px; background: #fff; border: 1.5px solid #1d1b18; font-size: 14px; }
+  h1 { font-size: clamp(40px, 8vw, 104px); line-height: .95; margin: 8vh 0 24px; letter-spacing: -.03em; display: flex; flex-wrap: wrap; gap: 0 .25em; }
+  h1 span { display: inline-block; }
+  .lead { max-width: 460px; font-size: 18px; line-height: 1.5; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+  .card { padding: 16px 20px; border-radius: 16px; font-weight: 700; color: #fff; }
+  .c1 { background: #ff5a36; } .c2 { background: #2f6bff; } .c3 { background: #13a06f; } .c4 { background: #ffb400; color: #1d1b18; }
+  #drop { padding: 14px 22px; border-radius: 12px; border: 0; background: #1d1b18; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+  #reset { position: fixed; right: 20px; bottom: 20px; padding: 10px 16px; border-radius: 10px; border: 1.5px solid #1d1b18; background: #fff; cursor: pointer; display: none; z-index: 10; }
+  .back { color: inherit; opacity: .6; font-size: 14px; text-decoration: none; }
+
+  /* Once physics takes over, bodies are positioned absolutely and moved by transform */
+  .falling { position: absolute !important; margin: 0 !important; left: 0; top: 0; will-change: transform;
+             cursor: grab; user-select: none; touch-action: none; }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <nav>
+    <span class="logo" data-body>Gravitas</span>
+    <a class="pill back" href="index.html" data-body>← All effects</a>
+    <span class="pill" data-body>Work</span>
+    <span class="pill" data-body>About</span>
+  </nav>
+  <h1><span data-body>Nothing</span> <span data-body>here</span> <span data-body>is</span> <span data-body>nailed</span> <span data-body>down.</span></h1>
+  <p class="lead" data-body>Press the button and every element turns into a physical object. Grab them, throw them, stack them.</p>
+  <div class="row">
+    <button id="drop" data-body>Turn on gravity</button>
+    <span class="card c1" data-body>Design</span>
+    <span class="card c2" data-body>Code</span>
+    <span class="card c3" data-body>Motion</span>
+    <span class="card c4" data-body>Play</span>
+  </div>
+</div>
+<button id="reset">Put it back</button>
+
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+<script>
+(() => {
+  const { Engine, Runner, Bodies, Composite, Mouse, MouseConstraint, Body } = Matter;
+  const reduce = (matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search));
+  let engine, runner, items = [], raf, mc;
+
+  function enable() {
+    if (engine) return;
+    engine = Engine.create();
+    engine.gravity.y = 1.2;
+    const W = innerWidth, H = innerHeight, T = 200;
+
+    // Invisible walls so nothing leaves the screen
+    Composite.add(engine.world, [
+      Bodies.rectangle(W / 2, H + T / 2, W * 2, T, { isStatic: true }),
+      Bodies.rectangle(-T / 2, H / 2, T, H * 4, { isStatic: true }),
+      Bodies.rectangle(W + T / 2, H / 2, T, H * 4, { isStatic: true }),
+    ]);
+
+    // 1. Measure every element BEFORE moving any (moving one shifts the layout of the others)
+    const els = [...document.querySelectorAll('[data-body]')];
+    const rects = els.map(el => el.getBoundingClientRect());
+
+    // 2. Create a body per element at its current position, then detach it from the layout
+    items = els.map((el, i) => {
+      const r = rects[i];
+      const body = Bodies.rectangle(r.left + r.width / 2, r.top + r.height / 2, r.width, r.height,
+        { restitution: 0.35, friction: 0.4, chamfer: { radius: Math.min(12, r.height / 2) } });
+      el.style.width = r.width + 'px';
+      el.style.height = r.height + 'px';
+      el.classList.add('falling');
+      Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.06);
+      return { el, body, w: r.width, h: r.height };
+    });
+    Composite.add(engine.world, items.map(i => i.body));
+
+    // 3. Drag & throw with the mouse / finger
+    const mouse = Mouse.create(document.body);
+    mc = MouseConstraint.create(engine, { mouse, constraint: { stiffness: 0.2, render: { visible: false } } });
+    Composite.add(engine.world, mc);
+    // Let the wheel still scroll the page
+    mouse.element.removeEventListener('wheel', mouse.mousewheel);
+
+    runner = Runner.create();
+    Runner.run(runner, engine);
+
+    // 4. Every frame, copy body position + angle onto the element's transform
+    (function sync() {
+      for (const { el, body, w, h } of items) {
+        el.style.transform = `translate(${body.position.x - w / 2}px, ${body.position.y - h / 2}px) rotate(${body.angle}rad)`;
+      }
+      raf = requestAnimationFrame(sync);
+    })();
+
+    document.getElementById('reset').style.display = 'block';
+  }
+
+  function disable() {
+    if (!engine) return;
+    cancelAnimationFrame(raf);
+    Runner.stop(runner);
+    Mouse.clearSourceEvents?.(mc.mouse);
+    Engine.clear(engine);
+    engine = null;
+    for (const { el } of items) { el.classList.remove('falling'); el.style.cssText = ''; }
+    document.getElementById('reset').style.display = 'none';
+  }
+
+  document.getElementById('drop').addEventListener('click', () => {
+    if (reduce && !confirm('This makes the page move a lot. Continue?')) return;
+    enable();
+  });
+  document.getElementById('reset').addEventListener('click', disable);
+  // Keyboard easter egg: press G
+  addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.metaKey && !e.ctrlKey) engine ? disable() : enable(); });
+})();
+</script>
+</body>
+</html>
