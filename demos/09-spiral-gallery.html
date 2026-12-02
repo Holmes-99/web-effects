@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Spiral gallery</title>
+<style>
+  html, body { margin: 0; background: #ece7df; color: #1c1a17; font-family: system-ui, sans-serif; }
+  .back { position: fixed; top: 20px; left: 20px; color: inherit; opacity: .6; font-size: 14px; text-decoration: none; z-index: 5; }
+  .spiral-section { height: 600vh; position: relative; }
+  .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; perspective: 1400px; }
+  .helix { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .card { position: absolute; width: 200px; height: 260px; margin: -130px 0 0 -100px; border-radius: 10px; overflow: hidden;
+          background: #ccc center / cover; box-shadow: 0 20px 40px -18px rgba(0,0,0,.45); }
+  .card figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px; font-size: 12px; color: #fff;
+                     background: linear-gradient(transparent, rgba(0,0,0,.6)); }
+  .heading { position: absolute; left: clamp(20px, 6vw, 80px); bottom: 8svh; max-width: 340px; }
+  .heading h1 { font-size: clamp(32px, 5vw, 64px); margin: 0 0 8px; letter-spacing: -.03em; line-height: 1; }
+  .heading p { margin: 0; opacity: .6; }
+  .counter { position: absolute; right: clamp(20px, 6vw, 80px); bottom: 8svh; font: 13px ui-monospace, monospace; letter-spacing: .15em; }
+  .after { min-height: 60svh; display: grid; place-items: center; text-align: center; padding: 0 24px; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All effects</a>
+<section class="spiral-section" id="spiral">
+  <div class="stage">
+    <div class="helix" id="helix" role="list" aria-label="Gallery"></div>
+    <div class="heading"><h1>The collection</h1><p>Scroll to wind through the spiral.</p></div>
+    <div class="counter" id="counter">01 / 24</div>
+  </div>
+</section>
+<section class="after"><p>Twenty-four flat cards placed on a helix: angle, radius and height.</p></section>
+
+<script>
+(() => {
+  const COUNT = 24;
+  const ANGLE = 30;          // degrees between neighbours (12 per full turn)
+  const RISE = 46;           // vertical distance between neighbours (px)
+  const RADIUS = () => Math.min(innerWidth * 0.38, 520);
+  const helix = document.getElementById('helix');
+  const section = document.getElementById('spiral');
+  const counter = document.getElementById('counter');
+
+  const cards = [];
+  for (let i = 0; i < COUNT; i++) {
+    const f = document.createElement('figure');
+    f.className = 'card';
+    f.setAttribute('role', 'listitem');
+    f.style.margin = '-130px 0 0 -100px';
+    const hue = (i * 29) % 360;
+    f.style.backgroundImage = `url(https://picsum.photos/seed/spiral${i}/400/520), linear-gradient(160deg, hsl(${hue} 60% 60%), hsl(${hue + 40} 60% 35%))`;
+    f.innerHTML = `<figcaption>Piece ${String(i + 1).padStart(2, '0')}</figcaption>`;
+    f.setAttribute('aria-label', `Piece ${i + 1}`);
+    helix.appendChild(f);
+    cards.push(f);
+  }
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const progress = () => { const r = section.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+
+  function apply(p) {
+    const pos = p * (COUNT - 1);                 // which card faces us (fractional)
+    const R = RADIUS();
+    // Turn the helix so card `pos` is in front, and lift it so that card is at eye level
+    helix.style.transform = `translateZ(${-R}px) rotateY(${-pos * ANGLE}deg)`;
+    cards.forEach((c, i) => {
+      const y = (i - pos) * RISE;                // cards climb as we scroll
+      c.style.transform = `rotateY(${i * ANGLE}deg) translateZ(${R}px) translateY(${-y}px)`;
+      // Fade cards far above/below and the ones facing away
+      const d = Math.abs(i - pos);
+      c.style.opacity = clamp(1.4 - d / 7);
+      c.style.filter = `brightness(${1 - Math.min(d, 6) * 0.08})`;
+    });
+    counter.textContent = `${String(Math.round(pos) + 1).padStart(2, '0')} / ${COUNT}`;
+  }
+
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search))) {
+    addEventListener('scroll', () => apply(progress())); apply(0); return;
+  }
+  let cur = 0;
+  (function loop() { cur += (progress() - cur) * 0.08; apply(cur); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>
