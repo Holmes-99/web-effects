@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Jelly scroll</title>
+<style>
+  html, body { margin: 0; background: #fff4f8; color: #2b1020; font-family: system-ui, sans-serif; }
+  .back { position: fixed; top: 20px; left: 20px; color: inherit; opacity: .6; font-size: 14px; text-decoration: none; z-index: 5; }
+  header { height: 60svh; display: grid; place-items: center; text-align: center; }
+  header h1 { font-size: clamp(40px, 9vw, 120px); margin: 0; letter-spacing: -.04em; }
+  header p { opacity: .6; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 2vw, 28px); padding: 0 clamp(12px, 4vw, 56px) 30vh; }
+  .col { display: flex; flex-direction: column; gap: clamp(12px, 2vw, 28px); will-change: transform; }
+  .col:nth-child(2) { margin-top: 18vh; }
+  .tile { border-radius: 22px; aspect-ratio: 3 / 4; display: flex; align-items: flex-end; padding: 18px;
+          font-weight: 800; font-size: clamp(14px, 1.6vw, 22px); color: #fff; box-sizing: border-box; }
+  .tile:nth-child(3n) { aspect-ratio: 1; }
+  .big { font-size: clamp(60px, 14vw, 200px); font-weight: 900; text-align: center; margin: 0 0 10vh; letter-spacing: -.05em;
+         will-change: transform; color: #ff3d8b; }
+  @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } .col:nth-child(3) { display: none; } }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All effects</a>
+<header><div><h1>Jelly scroll</h1><p>Scroll fast. Then stop.</p></div></header>
+<h2 class="big jelly" data-strength="0.6">wobble</h2>
+<main class="grid" id="grid"></main>
+
+<script>
+(() => {
+  // Build three columns of colorful tiles
+  const grid = document.getElementById('grid');
+  const hues = [330, 280, 20, 190, 45, 150, 350, 260, 210];
+  const words = ['Soft', 'Bouncy', 'Gooey', 'Wobbly', 'Squishy', 'Springy', 'Elastic', 'Chewy', 'Fluid'];
+  for (let c = 0; c < 3; c++) {
+    const col = document.createElement('div');
+    col.className = 'col jelly';
+    col.dataset.strength = [1, 1.6, 1.2][c];        // each column reacts differently = more organic
+    for (let i = 0; i < 6; i++) {
+      const k = (c * 6 + i) % hues.length;
+      const t = document.createElement('div');
+      t.className = 'tile';
+      t.style.background = `linear-gradient(160deg, hsl(${hues[k]} 90% 68%), hsl(${hues[k] + 30} 85% 52%))`;
+      t.textContent = words[k];
+      col.appendChild(t);
+    }
+    grid.appendChild(col);
+  }
+
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search))) return;
+
+  const els = [...document.querySelectorAll('.jelly')];
+  const MAX_SKEW = 12;      // degrees
+  let lastY = scrollY, velocity = 0, skew = 0, skewV = 0;
+
+  function frame() {
+    const y = scrollY;
+    // 1. Velocity = how far we scrolled this frame (smoothed)
+    velocity += ((y - lastY) - velocity) * 0.25;
+    lastY = y;
+
+    // 2. Target skew follows velocity, clamped
+    const target = Math.max(-MAX_SKEW, Math.min(MAX_SKEW, velocity * 0.35));
+
+    // 3. A damped spring chases the target: this overshoot is the "jelly"
+    skewV += (target - skew) * 0.18;  // stiffness
+    skewV *= 0.72;                    // damping (lower = more wobble)
+    skew += skewV;
+
+    for (const el of els) {
+      const s = skew * el.dataset.strength;
+      // skewY tilts, scaleY stretches along scroll direction
+      el.style.transform = `skewY(${s}deg) scaleY(${1 + Math.abs(s) * 0.006})`;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
