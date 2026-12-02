@@ -1,0 +1,18 @@
+{
+  "name": "web-effects",
+  "owner": { "name": "Holmes-99", "url": "https://github.com/Holmes-99" },
+  "metadata": {
+    "description": "Website effects skill for Claude Code",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "web-effects",
+      "source": "./",
+      "description": "Ten standout website effects with build guides and working demos.",
+      "version": "1.0.0",
+      "category": "frontend",
+      "keywords": ["web-effects", "animation", "scroll-animation", "css-3d", "frontend"]
+    }
+  ]
+}
