@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Particle scatter</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07080c; color: #e8ecf5; font-family: system-ui, sans-serif; }
+  .hero { position: relative; height: 100svh; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hint { position: absolute; left: 0; right: 0; bottom: 32px; text-align: center; opacity: .55; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
+  .back { position: absolute; top: 20px; left: 20px; color: inherit; opacity: .6; font-size: 14px; text-decoration: none; z-index: 2; }
+</style>
+</head>
+<body>
+<section class="hero">
+  <a class="back" href="index.html">← All effects</a>
+  <h1 class="sr-only" id="headline">MAKE IT MOVE</h1>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <p class="hint">Move your cursor (or drag your finger) through the text</p>
+</section>
+<script>
+(() => {
+  const TEXT = document.getElementById('headline').textContent;
+  const GAP = 4;            // px between sampled pixels: smaller = more particles
+  const RADIUS = 110;       // cursor influence radius (css px)
+  const FORCE = 6;          // how hard the cursor pushes
+  const SPRING = 0.06;      // pull back to home position
+  const FRICTION = 0.86;    // velocity damping per frame
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const reduce = (matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search));
+  let W, H, dpr, particles = [];
+  const mouse = { x: -9999, y: -9999 };
+
+  function build() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Draw the text once on an offscreen canvas
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const o = off.getContext('2d');
+    // Fit the text to 86% of the width (measured, not guessed), capped by height
+    o.font = `900 100px system-ui, sans-serif`;
+    const size = Math.min(100 * (W * 0.86) / o.measureText(TEXT).width, H * 0.28);
+    o.font = `900 ${size}px system-ui, sans-serif`;
+    o.textAlign = 'center'; o.textBaseline = 'middle';
+    o.fillStyle = '#fff';
+    o.fillText(TEXT, W / 2, H / 2);
+
+    // 2. Sample its pixels on a grid; every filled pixel becomes a particle
+    const data = o.getImageData(0, 0, W, H).data;
+    particles = [];
+    for (let y = 0; y < H; y += GAP) {
+      for (let x = 0; x < W; x += GAP) {
+        if (data[(y * W + x) * 4 + 3] > 128) {
+          const hue = 200 + (x / W) * 120;
+          particles.push({
+            hx: x, hy: y,                                   // home
+            x: reduce ? x : Math.random() * W,              // start scattered, fly in
+            y: reduce ? y : Math.random() * H,
+            vx: 0, vy: 0,
+            color: `hsl(${hue} 90% 65%)`
+          });
+        }
+      }
+    }
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of particles) {
+      // 3. Repel from the cursor, stronger when closer
+      const dx = p.x - mouse.x, dy = p.y - mouse.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < RADIUS * RADIUS) {
+        const d = Math.sqrt(d2) || 1;
+        const f = (1 - d / RADIUS) * FORCE;
+        p.vx += (dx / d) * f; p.vy += (dy / d) * f;
+      }
+      // 4. Spring back home, with friction
+      p.vx += (p.hx - p.x) * SPRING; p.vy += (p.hy - p.y) * SPRING;
+      p.vx *= FRICTION; p.vy *= FRICTION;
+      p.x += p.vx; p.y += p.vy;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, GAP - 1.5, GAP - 1.5);
+    }
+    if (running) requestAnimationFrame(tick);
+  }
+
+  function point(e) {
+    const r = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    mouse.x = t.clientX - r.left; mouse.y = t.clientY - r.top;
+  }
+  canvas.addEventListener('pointermove', point);
+  canvas.addEventListener('touchmove', point, { passive: true });
+  canvas.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
+
+  let resizeT;
+  addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(build, 150); });
+
+  // Pause when the hero is off-screen
+  let running = false;
+  new IntersectionObserver(([e]) => {
+    if (reduce) return;
+    const was = running; running = e.isIntersecting;
+    if (running && !was) requestAnimationFrame(tick);
+  }).observe(canvas);
+
+  build();
+  if (reduce) { running = false; tick(); } // draw one static frame
+})();
+</script>
+</body>
+</html>
