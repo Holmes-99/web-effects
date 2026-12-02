@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Page road</title>
+<style>
+  html, body { margin: 0; background: #12091f; color: #fff; font-family: system-ui, sans-serif; }
+  .back { position: fixed; top: 20px; left: 20px; color: inherit; opacity: .6; font-size: 14px; text-decoration: none; z-index: 5; }
+  .road-section { height: 700vh; position: relative; }
+  .stage { position: sticky; top: 0; height: 100svh; overflow: hidden;
+           background: linear-gradient(#1a0b33 0%, #6b1f5c 35%, #ff7a59 50%, #12091f 50%);
+           perspective: 700px; perspective-origin: 50% 50%; }
+  .sun { position: absolute; left: 50%; top: 50%; width: 34vmin; height: 34vmin; border-radius: 50%; transform: translate(-50%, -88%);
+         background: linear-gradient(#ffe36b, #ff5f7e 75%); box-shadow: 0 0 120px 30px rgba(255,120,120,.3); }
+  /* Origin of the 3D scene = centre of the screen (the horizon) */
+  .scene { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  /* Ground: a long plane laid flat below the eye. It never moves; its textures scroll. */
+  .ground { position: absolute; left: -1200px; top: 0; width: 2400px; height: 9000px;
+            transform-origin: 50% 0; transform: translateY(var(--eye)) translateZ(600px) rotateX(-90deg); background: #160c26; }
+  .ground > div { position: absolute; inset: 0; }
+  .grid { background:
+            repeating-linear-gradient(90deg, rgba(255,80,200,.35) 0 3px, transparent 3px 200px),
+            repeating-linear-gradient(rgba(255,80,200,.35) 0 3px, transparent 3px 200px); }
+  .asphalt { left: 900px !important; width: 600px; right: auto !important;
+             background: linear-gradient(90deg, #ff5fd2 0 4px, #231d38 4px calc(100% - 4px), #ff5fd2 calc(100% - 4px)); }
+  .lane { left: 1196px !important; width: 8px; right: auto !important;
+          background: repeating-linear-gradient(#fff 0 80px, transparent 80px 200px); }
+  .fog { position: absolute; left: 0; right: 0; top: 50%; height: 14%; background: linear-gradient(#12091f, transparent); }
+  /* Signs live in a separate group that moves toward the camera */
+  .signs { position: absolute; transform-style: preserve-3d; }
+  .sign { position: absolute; width: 300px; padding: 20px 22px; box-sizing: border-box; border-radius: 14px;
+          background: rgba(20, 10, 40, .85); border: 2px solid #ff5fd2; box-shadow: 0 0 30px rgba(255,95,210,.45); }
+  .sign small { color: #ff9be6; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
+  .sign h2 { margin: 6px 0 8px; font-size: 26px; }
+  .sign p { margin: 0; opacity: .75; line-height: 1.45; font-size: 15px; }
+  .hud { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font: 12px ui-monospace, monospace; letter-spacing: .2em; opacity: .7; }
+  .after { min-height: 60svh; display: grid; place-items: center; padding: 0 24px; text-align: center; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All effects</a>
+<section class="road-section" id="road">
+  <div class="stage" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="scene" style="--eye: 140px">
+      <div class="ground"><div class="grid" id="grid"></div><div class="asphalt"></div><div class="lane" id="lane"></div></div>
+      <div class="signs" id="signs"></div>
+    </div>
+    <div class="fog"></div>
+    <div class="hud" id="hud">MILE 0.0</div>
+  </div>
+</section>
+<section class="after"><p>End of the road. Every sign was a normal list item.</p></section>
+
+<!-- The real content: readable by screen readers, and shown as-is under reduced motion -->
+<ol class="sr-only" id="stops">
+  <li data-tag="Mile 1" data-title="Start the engine">Scroll to drive. Every sign is a section of the page.</li>
+  <li data-tag="Mile 2" data-title="Discovery">We learn your goals, your users and what success looks like.</li>
+  <li data-tag="Mile 3" data-title="Design">Wireframes, then a visual system, then real screens.</li>
+  <li data-tag="Mile 4" data-title="Build">Fast, accessible code with weekly previews.</li>
+  <li data-tag="Mile 5" data-title="Launch">Ship it, measure it, keep improving.</li>
+  <li data-tag="Destination" data-title="You made it">Thanks for driving with us.</li>
+</ol>
+
+<script>
+(() => {
+  const section = document.getElementById('road');
+  const group = document.getElementById('signs');
+  const lane = document.getElementById('lane'), grid = document.getElementById('grid');
+  const hud = document.getElementById('hud');
+  const stops = [...document.querySelectorAll('#stops li')];
+  const SPACING = 1600;                               // distance between signs in 3D px
+  const LENGTH = SPACING * stops.length;              // total drive
+
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search))) {
+    document.getElementById('stops').classList.remove('sr-only');
+    section.style.display = 'none';
+    return;
+  }
+
+  // Place signs beside the road, alternating sides, further and further away
+  const signs = stops.map((li, i) => {
+    const s = document.createElement('article');
+    s.className = 'sign';
+    s.innerHTML = `<small>${li.dataset.tag}</small><h2>${li.dataset.title}</h2><p>${li.textContent}</p>`;
+    const left = i % 2 === 0;
+    const x = left ? -340 - 300 : 340;                // keep clear of the 600px road
+    const z = -(i + 1) * SPACING;
+    s.style.transform = `translate3d(${x}px, -120px, ${z}px) rotateY(${left ? 22 : -22}deg)`;
+    s.dataset.z = z;
+    group.appendChild(s);
+    return s;
+  });
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const progress = () => { const r = section.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+
+  let cur = 0;
+  (function loop() {
+    cur += (progress() - cur) * 0.08;
+    const dist = cur * LENGTH;
+    // Road texture scrolls toward us; signs move toward us by the same distance
+    lane.style.backgroundPositionY = `${-dist}px`;
+    grid.style.backgroundPositionY = `${-dist}px`;
+    group.style.transform = `translateZ(${dist}px)`;
+    for (const s of signs) {
+      const rel = +s.dataset.z + dist;                 // 0 = level with the camera
+      const fadeIn = clamp((rel + 6000) / 2500);       // appear out of the distance
+      const fadeOut = clamp((200 - rel) / 400);        // vanish as we pass
+      s.style.opacity = fadeIn * fadeOut;
+      s.style.visibility = rel > 300 ? 'hidden' : 'visible';
+    }
+    hud.textContent = `MILE ${(cur * stops.length).toFixed(1)}`;
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>
