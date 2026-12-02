@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Blueprint reveal</title>
+<style>
+  :root { --bp: #0b3a73; --line: #cfe6ff; }
+  html, body { margin: 0; background: #0a0f1a; color: #eef3fb; font-family: system-ui, sans-serif; }
+  .intro, .outro { height: 70svh; display: grid; place-items: center; text-align: center; padding: 0 24px; }
+  .intro h1 { font-size: clamp(32px, 6vw, 72px); margin: 0; }
+  .intro p, .outro p { opacity: .6; }
+  .back { position: fixed; top: 20px; left: 20px; color: inherit; opacity: .6; font-size: 14px; text-decoration: none; z-index: 5; }
+
+  .reveal { height: 400vh; position: relative; }
+  .stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
+  .frame { position: relative; width: min(88vw, 760px); aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden;
+           box-shadow: 0 40px 100px -30px rgba(0,0,0,.7); }
+  .frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* Layer 1: blueprint — blue paper, grid, white lines that draw themselves */
+  .blueprint { background:
+      linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px) 0 0 / 20px 20px,
+      linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px) 0 0 / 20px 20px,
+      var(--bp); }
+  .blueprint .draw { fill: none; stroke: var(--line); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .blueprint .dim { stroke-width: 1; opacity: .75; }
+  .blueprint text { fill: var(--line); font: 11px ui-monospace, monospace; letter-spacing: .08em; }
+
+  /* Layer 2: the finished render, clipped from the top by a scan line */
+  .render { background: linear-gradient(#bfe3ff, #eaf6ff 60%, #d9e7c8 60%); clip-path: inset(0 0 100% 0); }
+  .scan { position: absolute; left: 0; right: 0; height: 2px; background: #7df9ff;
+          box-shadow: 0 0 18px 4px rgba(125,249,255,.75); top: 0; opacity: 0; }
+  .caption { position: absolute; bottom: 6svh; left: 0; right: 0; text-align: center; font: 13px ui-monospace, monospace;
+             letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All effects</a>
+<section class="intro"><div><h1>From sketch to real</h1><p>Scroll down</p></div></section>
+
+<section class="reveal" id="reveal">
+  <div class="stage">
+    <div class="frame" role="img" aria-label="A house drawn as a blueprint that turns into a finished color illustration">
+      <!-- Blueprint layer -->
+      <svg class="blueprint" viewBox="0 0 400 300" aria-hidden="true">
+        <g class="draw">
+          <path d="M60 250 H340" />                              <!-- ground -->
+          <path d="M100 250 V140 H300 V250" />                   <!-- walls -->
+          <path d="M85 145 L200 70 L315 145" />                  <!-- roof -->
+          <path d="M250 104 V70 H272 V118" />                    <!-- chimney -->
+          <path d="M180 250 V190 H220 V250" />                   <!-- door -->
+          <path d="M120 165 H160 V205 H120 Z M140 165 V205 M120 185 H160" />   <!-- window L -->
+          <path d="M240 165 H280 V205 H240 Z M260 165 V205 M240 185 H280" />   <!-- window R -->
+          <circle cx="200" cy="112" r="12" />                    <!-- attic window -->
+          <path class="dim" d="M100 270 H300 M100 265 V275 M300 265 V275" />
+          <path class="dim" d="M330 140 V250 M325 140 H335 M325 250 H335" />
+        </g>
+        <text x="182" y="287">12.00 m</text>
+        <text x="338" y="198">6.4</text>
+        <text x="16" y="24">FIG. 01 — SOUTH ELEVATION</text>
+      </svg>
+      <!-- Render layer -->
+      <svg class="render" id="render" viewBox="0 0 400 300" aria-hidden="true">
+        <circle cx="340" cy="55" r="22" fill="#ffd36b"/>
+        <rect x="0" y="250" width="400" height="50" fill="#7fb069"/>
+        <rect x="250" y="70" width="22" height="48" fill="#8c5a44"/>
+        <rect x="100" y="140" width="200" height="110" fill="#f4e3c3"/>
+        <path d="M85 145 L200 70 L315 145 Z" fill="#c4553f"/>
+        <rect x="180" y="190" width="40" height="60" fill="#5b3a29"/>
+        <circle cx="212" cy="222" r="2.5" fill="#ffd36b"/>
+        <g fill="#8fd0ff" stroke="#fff" stroke-width="3">
+          <rect x="120" y="165" width="40" height="40"/><rect x="240" y="165" width="40" height="40"/>
+          <circle cx="200" cy="112" r="12"/>
+        </g>
+        <path d="M120 185 H160 M140 165 V205 M240 185 H280 M260 165 V205" stroke="#fff" stroke-width="3"/>
+      </svg>
+      <div class="scan" id="scan"></div>
+    </div>
+    <div class="caption" id="caption">Drafting…</div>
+  </div>
+</section>
+
+<section class="outro"><p>Built from one SVG drawing, two layers and a scroll value.</p></section>
+
+<script>
+(() => {
+  const section = document.getElementById('reveal');
+  const paths = [...document.querySelectorAll('.blueprint .draw > *')];
+  const texts = document.querySelectorAll('.blueprint text');
+  const render = document.getElementById('render');
+  const scan = document.getElementById('scan');
+  const caption = document.getElementById('caption');
+  const reduce = (matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion/.test(location.search));
+
+  // Prepare each line: dash as long as the path, offset by the same amount = invisible
+  for (const p of paths) {
+    const len = p.getTotalLength();
+    p.style.strokeDasharray = len;
+    p.style.strokeDashoffset = len;
+    p.dataset.len = len;
+  }
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const progress = () => {
+    const r = section.getBoundingClientRect();
+    return clamp(-r.top / (r.height - innerHeight));
+  };
+
+  let cur = 0;
+  function apply(p) {
+    // Phase 1 (0 → 0.55): lines draw one after another, overlapping
+    const draw = clamp(p / 0.55);
+    paths.forEach((path, i) => {
+      const start = (i / paths.length) * 0.6;
+      const local = clamp((draw - start) / 0.4);
+      path.style.strokeDashoffset = path.dataset.len * (1 - local);
+    });
+    texts.forEach(t => t.style.opacity = clamp((draw - 0.7) / 0.3));
+
+    // Phase 2 (0.6 → 0.95): scan line wipes down, revealing the render beneath it
+    const wipe = clamp((p - 0.6) / 0.35);
+    render.style.clipPath = `inset(0 0 ${100 - wipe * 100}% 0)`;
+    scan.style.top = `${wipe * 100}%`;
+    scan.style.opacity = wipe > 0 && wipe < 1 ? 1 : 0;
+
+    caption.textContent = wipe >= 1 ? 'Built.' : wipe > 0 ? 'Rendering…' : draw >= 1 ? 'Drawing complete' : 'Drafting…';
+  }
+
+  if (reduce) { apply(1); return; }
+  (function loop() {
+    cur += (progress() - cur) * 0.12;      // lerp for smoothness
+    apply(cur);
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>
